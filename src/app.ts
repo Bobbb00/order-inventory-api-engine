@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import { errorHandler } from "./middlewares/error.middleware.js";
 import authRouter from "./routes/auth.route.js";
+import userRoutes from "./routes/user.route.js";
 
 
 const app = express();
@@ -17,7 +18,11 @@ app.get("/health", (req, res) => {
     })
 })
 
+// auth
 app.use("/api/auth", authRouter);
+
+// user
+app.use("/api/users", userRoutes);
 
 app.use(errorHandler);
 
