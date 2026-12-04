@@ -5,7 +5,7 @@ import { errorHandler } from "./middlewares/error.middleware.js";
 import authRouter from "./routes/auth.route.js";
 import userRoutes from "./routes/user.route.js";
 import productRoutes from "./routes/product.route.js";
-
+import orderRoutes from "./routes/order.route.js";
 
 const app = express();
 
@@ -13,11 +13,11 @@ app.use(cors());
 app.use(express.json());
 
 app.get("/health", (req, res) => {
-    res.status(200).json({
-        status: "ok",
-        message: "Capstone RESTful API Engine is Running..."
-    })
-})
+  res.status(200).json({
+    status: "ok",
+    message: "Capstone RESTful API Engine is Running...",
+  });
+});
 
 // auth
 app.use("/api/auth", authRouter);
@@ -27,6 +27,9 @@ app.use("/api/users", userRoutes);
 
 // product
 app.use("/api/products", productRoutes);
+
+// order
+app.use("/api/orders", orderRoutes);
 
 app.use(errorHandler);
 

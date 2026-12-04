@@ -1,7 +1,11 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../config/prisma.js";
-import { CreateOrderInput } from "../validation/order.validation.js";
+import {
+  CreateOrderInput,
+  UpdateOrderStatusInput,
+} from "../validation/order.validation.js";
 import AppError from "../errors/app.error.js";
+import { id } from "zod/locales";
 
 export class OrderService {
   static async createOrder(userId: number, data: CreateOrderInput) {
@@ -58,5 +62,43 @@ export class OrderService {
       });
       return newOrder;
     });
+  }
+
+  static async getMyOrders(usersId: number) {
+    const order = await prisma.order.findMany({
+      where: { userId: usersId },
+      include: { orderItems: { include: { product: true } } },
+      orderBy: { createdAt: "desc" },
+    });
+    return order;
+  }
+
+  static async getAllOrders() {
+    const orders = await prisma.order.findMany({
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+        orderItems: { include: { product: true } },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    return orders;
+  }
+
+  static async updateOrderStatus(
+    orderId: number,
+    data: UpdateOrderStatusInput,
+  ) {
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+    });
+    if (!order) {
+      throw new AppError("Order tidak ditemukan", 404);
+    }
+    const newOrder = await prisma.order.update({
+      where: { id: orderId },
+      data: { status: data.status },
+    });
+
+    return newOrder;
   }
 }
