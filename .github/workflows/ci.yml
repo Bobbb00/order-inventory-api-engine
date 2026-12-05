@@ -28,3 +28,6 @@ jobs:
 
       - name: TypeScript Check & Build
         run: npm run build
+
+      - name: Run Unit & Integration Tests
+        run: npm test
