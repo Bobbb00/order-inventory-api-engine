@@ -1,23 +1,22 @@
 import { Prisma } from "@prisma/client";
-import { prisma } from "../config/prisma.js";
 import AppError from "../errors/app.error.js";
 import {
   CreateProductInput,
   ProductQueryInput,
   UpdateProductInput,
 } from "../validation/product.validation.js";
+import { ProductRepository } from "../repository/product.repository.js";
 export class ProductService {
-  static async getByIdProduct(ProductId: number) {
-    const getProduct = await prisma.product.findUnique({
-      where: { id: ProductId },
-    });
+  constructor(private readonly productRepo: ProductRepository) {}
+  async getByIdProduct(ProductId: number) {
+    const getProduct = await this.productRepo.findById(ProductId);
     if (!getProduct) {
       throw new AppError("Produk tidak ditemukan", 404);
     }
     return getProduct;
   }
 
-  static async getAllProduct(query: ProductQueryInput) {
+  async getAllProduct(query: ProductQueryInput) {
     const { page, limit, search } = query;
     const skip = (query.page - 1) * query.limit;
 
@@ -30,15 +29,11 @@ export class ProductService {
         }
       : {};
 
-    const [products, total] = await Promise.all([
-      prisma.product.findMany({
-        where,
-        skip,
-        take: limit,
-        orderBy: { createdAt: "desc" },
-      }),
-      prisma.product.count({ where }),
-    ]);
+    const [products, total] = await this.productRepo.findManyAndCount(
+      where,
+      skip,
+      limit,
+    );
     return {
       products,
       pagination: {
@@ -50,33 +45,27 @@ export class ProductService {
     };
   }
 
-  static async createProduct(data: CreateProductInput) {
-    const product = await prisma.product.create({ data });
+  async createProduct(data: CreateProductInput) {
+    const product = await this.productRepo.create(data);
     return product;
   }
-  static async updateProduct(data: UpdateProductInput, productId: number) {
+  async updateProduct(data: UpdateProductInput, productId: number) {
     await this.getByIdProduct(productId);
-    const updateProduct = await prisma.product.update({
-      where: { id: productId },
-      data,
-    });
+    const updateProduct = await this.productRepo.update(productId, data);
     return updateProduct;
   }
 
-  static async deleteProduct(productId: number) {
+  async deleteProduct(productId: number) {
     await this.getByIdProduct(productId);
-    const validated = await prisma.orderItem.findFirst({
-      where: { productId },
-    });
+    const validated =
+      await this.productRepo.findOrderItemByProductId(productId);
     if (validated) {
       throw new AppError(
         "Produk tidak dapat dihapus karena sudah memiliki riwayat pesanan",
         409,
       );
     }
-    const deleteProduct = await prisma.product.delete({
-      where: { id: productId },
-    });
+    const deleteProduct = await this.productRepo.delete(productId);
     return deleteProduct;
   }
 }
