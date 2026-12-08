@@ -6,8 +6,19 @@ import {
 } from "../validation/product.validation.js";
 
 export class ProductRepository {
-  async findById(id: number) {
-    return prisma.product.findUnique({ where: { id } });
+  async findById(id: number, tx: Prisma.TransactionClient = prisma) {
+    return tx.product.findUnique({ where: { id } });
+  }
+
+  async decrementStock(
+    id: number,
+    quantity: number,
+    tx: Prisma.TransactionClient = prisma,
+  ) {
+    return tx.product.update({
+      where: { id },
+      data: { stock: { decrement: quantity } },
+    });
   }
 
   async findManyAndCount(

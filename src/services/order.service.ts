@@ -1,26 +1,27 @@
-import { Prisma } from "@prisma/client";
-import { prisma } from "../config/prisma.js";
 import {
   CreateOrderInput,
   UpdateOrderStatusInput,
 } from "../validation/order.validation.js";
 import AppError from "../errors/app.error.js";
-import { id } from "zod/locales";
+import { OrderRepository } from "../repository/order.repository.js";
+import { ProductRepository } from "../repository/product.repository.js";
 
 export class OrderService {
-  static async createOrder(userId: number, data: CreateOrderInput) {
-    return await prisma.$transaction(async (tx) => {
+  constructor(
+    private readonly orderRepo: OrderRepository,
+    private readonly productRepo: ProductRepository,
+  ) {}
+  async createOrder(userId: number, data: CreateOrderInput) {
+    return await this.orderRepo.withTransaction(async (tx) => {
       let totalAmount = 0;
       const orderItemsData: {
         productId: number;
         quantity: number;
-        unitPrice: Prisma.Decimal;
+        unitPrice: number;
       }[] = [];
 
       for (const item of data.items) {
-        const product = await tx.product.findUnique({
-          where: { id: item.productId },
-        });
+        const product = await this.productRepo.findById(item.productId, tx);
 
         if (!product) {
           throw new AppError(
@@ -35,69 +36,42 @@ export class OrderService {
           );
         }
 
-        await tx.product.update({
-          where: { id: product.id },
-          data: { stock: { decrement: item.quantity } },
-        });
+        await this.productRepo.decrementStock(product.id, item.quantity, tx);
 
         totalAmount += Number(product.price) * item.quantity;
         orderItemsData.push({
           productId: product.id,
           quantity: item.quantity,
-          unitPrice: product.price,
+          unitPrice: Number(product.price),
         });
       }
 
-      const newOrder = await tx.order.create({
-        data: {
-          userId,
-          totalAmount,
-          orderItems: {
-            create: orderItemsData,
-          },
-        },
-        include: {
-          orderItems: true,
-        },
-      });
+      const newOrder = await this.orderRepo.create(
+        userId,
+        totalAmount,
+        orderItemsData,
+        tx,
+      );
       return newOrder;
     });
   }
 
-  static async getMyOrders(usersId: number) {
-    const order = await prisma.order.findMany({
-      where: { userId: usersId },
-      include: { orderItems: { include: { product: true } } },
-      orderBy: { createdAt: "desc" },
-    });
+  async getMyOrders(usersId: number) {
+    const order = await this.orderRepo.findByUserId(usersId);
     return order;
   }
 
-  static async getAllOrders() {
-    const orders = await prisma.order.findMany({
-      include: {
-        user: { select: { id: true, name: true, email: true } },
-        orderItems: { include: { product: true } },
-      },
-      orderBy: { createdAt: "desc" },
-    });
+  async getAllOrders() {
+    const orders = await this.orderRepo.findAll();
     return orders;
   }
 
-  static async updateOrderStatus(
-    orderId: number,
-    data: UpdateOrderStatusInput,
-  ) {
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-    });
+  async updateOrderStatus(orderId: number, data: UpdateOrderStatusInput) {
+    const order = await this.orderRepo.findById(orderId);
     if (!order) {
       throw new AppError("Order tidak ditemukan", 404);
     }
-    const newOrder = await prisma.order.update({
-      where: { id: orderId },
-      data: { status: data.status },
-    });
+    const newOrder = await this.orderRepo.updateStatus(orderId, data.status);
 
     return newOrder;
   }

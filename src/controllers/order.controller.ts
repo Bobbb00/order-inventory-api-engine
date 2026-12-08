@@ -7,14 +7,15 @@ import {
 import { OrderService } from "../services/order.service.js";
 
 export class OrderController {
-  static async createOrder(req: Request, res: Response, next: NextFunction) {
+  constructor(private readonly orderService: OrderService) {}
+  createOrder = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const userId = req.user?.id;
       if (!userId) {
         throw new AppError("Unauthorized", 401);
       }
       const validated = createOrderSchema.parse(req.body);
-      const creatOrder = await OrderService.createOrder(userId, validated);
+      const creatOrder = await this.orderService.createOrder(userId, validated);
       res.status(201).json({
         success: true,
         message: "Order berhasil dibuat",
@@ -23,15 +24,15 @@ export class OrderController {
     } catch (error) {
       next(error);
     }
-  }
+  };
 
-  static async getMyOrders(req: Request, res: Response, next: NextFunction) {
+  getMyOrders = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const userId = req.user?.id;
       if (!userId) {
         throw new AppError("Unauthorized", 401);
       }
-      const myOrders = await OrderService.getMyOrders(userId);
+      const myOrders = await this.orderService.getMyOrders(userId);
       res.status(200).json({
         success: true,
         message: "OK",
@@ -40,11 +41,11 @@ export class OrderController {
     } catch (error) {
       next(error);
     }
-  }
+  };
 
-  static async getAllOrders(req: Request, res: Response, next: NextFunction) {
+  getAllOrders = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const allOrders = await OrderService.getAllOrders();
+      const allOrders = await this.orderService.getAllOrders();
       res.status(200).json({
         success: true,
         message: "OK",
@@ -53,20 +54,20 @@ export class OrderController {
     } catch (error) {
       next(error);
     }
-  }
+  };
 
-  static async updateOrderStatus(
+  updateOrderStatus = async (
     req: Request,
     res: Response,
     next: NextFunction,
-  ) {
+  ) => {
     try {
       const id = Number(req.params.id);
       if (isNaN(id) || id <= 0) {
         throw new AppError("ID order tidak valid", 400);
       }
       const validated = updateOrderStatusSchema.parse(req.body);
-      const status = await OrderService.updateOrderStatus(id, validated);
+      const status = await this.orderService.updateOrderStatus(id, validated);
       res.status(200).json({
         success: true,
         message: "OK",
@@ -75,5 +76,5 @@ export class OrderController {
     } catch (error) {
       next(error);
     }
-  }
+  };
 }
