@@ -10,7 +10,13 @@ import userRoutes from "./routes/user.route.js";
 import productRoutes from "./routes/product.route.js";
 import orderRoutes from "./routes/order.route.js";
 import morgan from "morgan";
+import YAML from "yamljs";
+import path from "path";
+import swaggerUi from "swagger-ui-express";
 
+const swaggerDocument = YAML.load(
+  path.resolve(process.cwd(), "docs/openapi.yaml"),
+);
 const app = express();
 
 app.use(cors());
@@ -35,6 +41,9 @@ app.use("/api/products", productRoutes);
 
 // order
 app.use("/api/orders", orderRoutes);
+
+// docs api
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 app.use(notFoundHandler);
 
