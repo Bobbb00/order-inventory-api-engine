@@ -1,13 +1,14 @@
-import { prisma } from "../config/prisma.js";
-import AppError from '../errors/app.error.js';
+import AppError from "../errors/app.error.js";
+import { UserRepository } from "../repository/user.repository.js";
 
 export class UserService {
-    static async getProfile(userId: number) {
-        const userProfile = await prisma.user.findUnique({where: {id: userId}});
-        if(!userProfile) {
-            throw new AppError("User tidak ditemukan", 404);
-        }
-        const {password: _, ...withoutPassword} = userProfile;
-        return withoutPassword;
+  constructor(private readonly userRepo: UserRepository) {}
+  async getProfile(userId: number) {
+    const userProfile = await this.userRepo.findById(userId);
+    if (!userProfile) {
+      throw new AppError("User tidak ditemukan", 404);
     }
+    const { password: _, ...withoutPassword } = userProfile;
+    return withoutPassword;
+  }
 }
