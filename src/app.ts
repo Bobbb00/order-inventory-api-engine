@@ -13,6 +13,7 @@ import morgan from "morgan";
 import YAML from "yamljs";
 import path from "path";
 import swaggerUi from "swagger-ui-express";
+import { apiLimiter } from "./middlewares/rateLimit.middleware.js";
 
 const swaggerDocument = YAML.load(
   path.resolve(process.cwd(), "docs/openapi.yaml"),
@@ -31,16 +32,16 @@ app.get("/health", (req, res) => {
 });
 
 // auth
-app.use("/api/auth", authRouter);
+app.use("/api/auth", apiLimiter, authRouter);
 
 // user
-app.use("/api/users", userRoutes);
+app.use("/api/users", apiLimiter, userRoutes);
 
 // product
-app.use("/api/products", productRoutes);
+app.use("/api/products", apiLimiter, productRoutes);
 
 // order
-app.use("/api/orders", orderRoutes);
+app.use("/api/orders", apiLimiter, orderRoutes);
 
 // docs api
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
