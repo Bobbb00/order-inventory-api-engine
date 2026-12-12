@@ -6,9 +6,20 @@ import jwt from "jsonwebtoken";
 vi.mock("../src/config/prisma.js", () => ({
   prisma: {
     user: { findUniqe: vi.fn(), create: vi.fn() },
-    prodcut: { findMany: vi.fn(), count: vi.fn(), findUnique: vi.fn() },
+    product: { findMany: vi.fn(), count: vi.fn(), findUnique: vi.fn() },
     order: { findMany: vi.fn() },
     orderItem: { findFirst: vi.fn() },
+    $queryRaw: vi.fn().mockResolvedValue([1]),
+  },
+}));
+
+vi.mock("../src/config/redis.js", () => ({
+  redis: {
+    ping: vi.fn().mockResolvedValue("PONG"),
+    get: vi.fn().mockResolvedValue(null),
+    set: vi.fn(),
+    keys: vi.fn().mockResolvedValue([]),
+    del: vi.fn(),
   },
 }));
 

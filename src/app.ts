@@ -14,6 +14,8 @@ import YAML from "yamljs";
 import path from "path";
 import swaggerUi from "swagger-ui-express";
 import { apiLimiter } from "./middlewares/rateLimit.middleware.js";
+import { prisma } from "./config/prisma.js";
+import healthRoutes from "./routes/health.route.js";
 
 const swaggerDocument = YAML.load(
   path.resolve(process.cwd(), "docs/openapi.yaml"),
@@ -24,12 +26,7 @@ app.use(cors());
 app.use(express.json());
 app.use(morgan("dev"));
 
-app.get("/health", (req, res) => {
-  res.status(200).json({
-    status: "ok",
-    message: "Capstone RESTful API Engine is Running...",
-  });
-});
+app.use("/health", healthRoutes);
 
 // auth
 app.use("/api/auth", apiLimiter, authRouter);
